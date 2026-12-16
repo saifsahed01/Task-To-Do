@@ -155,3 +155,8 @@ Run Django's deployment check with production environment variables configured:
 ```powershell
 python manage.py check --deploy
 ```
+
+---
+## License
+
+Distributed under the **MIT License**. See [LICENSE](LICENSE) for details.
