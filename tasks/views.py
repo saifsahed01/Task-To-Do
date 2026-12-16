@@ -340,6 +340,27 @@ def toggle_subtask(request, subtask_pk):
     subtask.save(update_fields=["is_completed"])
     return redirect("tasks:task-detail", pk=subtask.task.pk)
 
+@login_required
+@transaction.atomic
+@require_http_methods(["POST"])
+def add_subtask(request, pk):
+    """Manually add a custom subtask to a task owned by the current user."""
+    task = get_object_or_404(Task, pk=pk, user=request.user)
+    title = request.POST.get("title", "").strip()
+
+    if not title:
+        messages.error(request, "Please enter a subtask title.")
+        return redirect("tasks:task-detail", pk=task.pk)
+
+    next_order = task.subtasks.count() + 1
+    Subtask.objects.create(
+        task=task,
+        title=title,
+        order=next_order,
+    )
+    messages.success(request, f'Added subtask "{title}".')
+    return redirect("tasks:task-detail", pk=task.pk)
+
 
 @login_required
 def export_csv(request):

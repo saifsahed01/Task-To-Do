@@ -1,28 +1,24 @@
-# Byte-compiled / optimized / DLL files
+# Python
 __pycache__/
 *.py[cod]
 *$py.class
+*.pyc
+*.pyo
 
-# Virtual environments
-venv/
+# Virtual environment
 .venv/
+venv/
 env/
-ENV/
 
-# Environment variables & secrets
-.env
-.env.*
-*.pem
-
-# Django local database & logs
+# Django
 db.sqlite3
-db.sqlite3-journal
-*.log
-staticfiles/
-media/
+*.sqlite3
 
-# IDE / OS files
+# IDE / OS
 .vscode/
 .idea/
 .DS_Store
-Thumbs.db
+
+# Environment variables
+.env
+.env.local

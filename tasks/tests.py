@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -68,6 +68,14 @@ class TaskOwnershipTests(TestCase):
         # Score priority
         res_score = self.client.post(reverse("tasks:task-score-priority", args=[self.task.pk]))
         self.assertEqual(res_score.status_code, 404)
+
+        # Add manual subtask
+        res_add_subtask = self.client.post(
+            reverse("tasks:add-subtask", args=[self.task.pk]),
+            {"title": "Injected subtask"},
+        )
+        self.assertEqual(res_add_subtask.status_code, 404)
+        self.assertFalse(self.task.subtasks.filter(title="Injected subtask").exists())
 
         # Subtask toggle
         res_subtask = self.client.post(reverse("tasks:subtask-toggle", args=[self.subtask.pk]))
@@ -202,6 +210,62 @@ class TaskDecompositionTests(TestCase):
 
         subtask.refresh_from_db()
         self.assertTrue(subtask.is_completed)
+
+
+class ManualSubtaskCreationTests(TestCase):
+    """Test manually adding custom subtasks to a user's own task."""
+
+    def setUp(self):
+        self.owner = User.objects.create_user(username="alice", password="password123")
+        self.other_user = User.objects.create_user(username="bob", password="password123")
+        self.task = Task.objects.create(
+            user=self.owner,
+            title="Ship release v1.0",
+        )
+        Subtask.objects.create(
+            task=self.task,
+            title="Existing step",
+            order=1,
+        )
+
+    def test_unauthenticated_user_redirected_when_adding_subtask(self):
+        response = self.client.post(
+            reverse("tasks:add-subtask", args=[self.task.pk]),
+            {"title": "Unauthorized step"},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("tasks:login"), response.url)
+        self.assertEqual(self.task.subtasks.count(), 1)
+
+    def test_owner_can_add_custom_subtask_with_next_order(self):
+        self.client.login(username="alice", password="password123")
+        response = self.client.post(
+            reverse("tasks:add-subtask", args=[self.task.pk]),
+            {"title": "  Verify production smoke tests  "},
+        )
+        self.assertRedirects(response, reverse("tasks:task-detail", args=[self.task.pk]))
+
+        subtask = self.task.subtasks.get(title="Verify production smoke tests")
+        self.assertEqual(subtask.order, 2)
+        self.assertFalse(subtask.is_completed)
+
+    def test_blank_subtask_title_does_not_create_subtask(self):
+        self.client.login(username="alice", password="password123")
+        response = self.client.post(
+            reverse("tasks:add-subtask", args=[self.task.pk]),
+            {"title": "   "},
+        )
+        self.assertRedirects(response, reverse("tasks:task-detail", args=[self.task.pk]))
+        self.assertEqual(self.task.subtasks.count(), 1)
+
+    def test_other_user_cannot_add_subtask_to_another_users_task(self):
+        self.client.login(username="bob", password="password123")
+        response = self.client.post(
+            reverse("tasks:add-subtask", args=[self.task.pk]),
+            {"title": "Bob's subtask"},
+        )
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(self.task.subtasks.count(), 1)
 
 
 class SemanticSearchAndHtmxTests(TestCase):

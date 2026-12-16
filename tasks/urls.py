@@ -16,5 +16,6 @@ urlpatterns = [
     path('score-priority/<int:pk>/', views.score_priority_view, name='task-score-priority'),
     path('decompose/<int:pk>/', views.decompose_task_view, name='task-decompose'),
     path('subtask/toggle/<int:subtask_pk>/', views.toggle_subtask, name='subtask-toggle'),
+    path("<int:pk>/subtasks/add/", views.add_subtask, name="add-subtask"),
     path('export/', views.export_csv, name='export-csv'),
 ]
