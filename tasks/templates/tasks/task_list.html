@@ -1,0 +1,211 @@
+{% extends "tasks/base.html" %}
+
+{% block title %}Dashboard — AI To-Do List{% endblock %}
+
+{% block body %}
+<div class="max-w-3xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+
+    <!-- Top Bar -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-slate-800/80">
+        <div class="flex items-center gap-3">
+            <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-glow text-white font-bold text-lg">
+                ✓
+            </div>
+            <div>
+                <h1 class="text-2xl font-bold tracking-tight text-white">Task Workspace</h1>
+                <p class="text-xs text-slate-400">AI-prioritized tasks, natural-language capture, and instant updates.</p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+            <span class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900/90 border border-slate-800 text-slate-300">
+                <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                {{ request.user.username }}
+            </span>
+            <a href="{% url 'tasks:export-csv' %}"
+               class="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-indigo-300 hover:text-indigo-200 border border-slate-800 hover:border-indigo-500/40 transition-colors">
+                Export CSV
+            </a>
+            <a href="{% url 'tasks:logout' %}"
+               class="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 hover:border-slate-700 transition-colors">
+                Log out
+            </a>
+        </div>
+    </header>
+
+    <!-- Flash Messages -->
+    {% if messages %}
+    <div class="space-y-2">
+        {% for message in messages %}
+        <div class="px-4 py-3 rounded-xl text-sm border backdrop-blur-sm
+            {% if message.tags == 'error' %}
+                bg-rose-500/10 border-rose-500/30 text-rose-300
+            {% elif message.tags == 'success' %}
+                bg-emerald-500/10 border-emerald-500/30 text-emerald-300
+            {% else %}
+                bg-indigo-500/10 border-indigo-500/30 text-indigo-300
+            {% endif %}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Stats & Momentum Bar -->
+    <section id="stats-bar" class="space-y-4">
+        <div class="grid grid-cols-3 gap-3 sm:gap-4">
+            <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800/90 shadow-card">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Total</span>
+                    <span class="h-2 w-2 rounded-full bg-indigo-400"></span>
+                </div>
+                <div class="mt-2 text-2xl sm:text-3xl font-bold text-white">{{ total }}</div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800/90 shadow-card">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Completed</span>
+                    <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+                </div>
+                <div class="mt-2 text-2xl sm:text-3xl font-bold text-emerald-400">{{ completed }}</div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800/90 shadow-card">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Pending</span>
+                    <span class="h-2 w-2 rounded-full bg-amber-400"></span>
+                </div>
+                <div class="mt-2 text-2xl sm:text-3xl font-bold text-amber-300">{{ pending }}</div>
+            </div>
+        </div>
+
+        {% if total > 0 %}
+        <div class="p-4 rounded-2xl bg-slate-900/60 border border-slate-800/80">
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+                <span>Completion Progress</span>
+                <span class="font-medium text-slate-200">{{ completed }} of {{ total }} done</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                <div class="h-full rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-emerald-400 transition-all duration-500"
+                     style="width: {% widthratio completed total 100 %}%;"></div>
+            </div>
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- Smart Task Creation (Natural Language) -->
+    <section class="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-slate-900/95 via-slate-900/90 to-indigo-950/40 border border-indigo-500/30 shadow-glow">
+        <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                    ✦ AI Smart Create
+                </span>
+                <h2 class="text-sm font-semibold text-white">Natural-Language Task Capture</h2>
+            </div>
+            <span class="text-xs text-slate-400 hidden sm:inline">Extracts deadline, tags &amp; time</span>
+        </div>
+
+        <form method="post" action="{% url 'tasks:smart-create' %}" class="flex flex-col sm:flex-row gap-3">
+            {% csrf_token %}
+            <input type="text" name="smart_input" required
+                   placeholder="e.g., Finish quarterly report by tomorrow, takes 90m #work #finance"
+                   class="flex-1 px-4 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all">
+            <button type="submit"
+                    class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white text-sm font-medium shadow-lg shadow-indigo-600/25 transition-all shrink-0">
+                Create with AI
+            </button>
+        </form>
+    </section>
+
+    <!-- Standard Quick Add Task Card -->
+    <section class="p-5 rounded-2xl bg-slate-900/80 border border-slate-800/90 shadow-card">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Quick Manual Task</h2>
+            <span class="text-xs text-slate-500">Auto-scores priority</span>
+        </div>
+
+        <form method="post" action="{% url 'tasks:create-task' %}" class="space-y-3">
+            {% csrf_token %}
+            <div class="flex flex-col sm:flex-row gap-3">
+                <input type="text" name="title" placeholder="Task title..." required
+                       class="flex-1 px-4 py-2 rounded-xl bg-slate-950/90 border border-slate-800 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all">
+                <input type="text" name="tags" placeholder="Tags (e.g. api, ui)"
+                       class="sm:w-44 px-4 py-2 rounded-xl bg-slate-950/90 border border-slate-800 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all">
+                <button type="submit"
+                        class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium border border-slate-700 transition-colors shrink-0">
+                    + Add
+                </button>
+            </div>
+            <input type="text" name="description" placeholder="Add notes or context (optional)..."
+                   class="w-full px-4 py-2 rounded-xl bg-slate-950/60 border border-slate-800/80 text-slate-300 placeholder-slate-500 text-xs focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all">
+        </form>
+    </section>
+
+    <!-- Semantic Search, Filter & Priority Sort Bar -->
+    <section class="space-y-4">
+        <form method="get" action="{% url 'tasks:task-list' %}" class="space-y-2.5">
+            <div class="flex flex-col sm:flex-row gap-2.5">
+                <input type="text" name="q" placeholder="Search by keyword or intent (e.g. 'prepare presentation')..."
+                       value="{{ query }}"
+                       class="flex-1 px-4 py-2.5 rounded-xl bg-slate-900/80 border border-slate-800 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all">
+
+                <select name="status"
+                        class="px-3.5 py-2.5 rounded-xl bg-slate-900/80 border border-slate-800 text-slate-200 text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all">
+                    <option value="" {% if not status_filter %}selected{% endif %}>All Statuses</option>
+                    <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+                    <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>Completed</option>
+                </select>
+
+                <select name="sort"
+                        class="px-3.5 py-2.5 rounded-xl bg-slate-900/80 border border-slate-800 text-slate-200 text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all">
+                    <option value="priority" {% if sort_by != 'recent' %}selected{% endif %}>Sort: AI Priority</option>
+                    <option value="recent" {% if sort_by == 'recent' %}selected{% endif %}>Sort: Newest</option>
+                </select>
+
+                <button type="submit"
+                        class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors">
+                    Search
+                </button>
+
+                {% if query or status_filter or sort_by == 'recent' %}
+                <a href="{% url 'tasks:task-list' %}"
+                   class="px-3.5 py-2.5 rounded-xl text-center text-sm text-slate-400 hover:text-white bg-slate-900/60 border border-slate-800 transition-colors">
+                    Reset
+                </a>
+                {% endif %}
+            </div>
+
+            <div class="flex items-center justify-between px-1">
+                <label class="inline-flex items-center gap-2 text-xs text-slate-400 cursor-pointer select-none">
+                    <input type="checkbox" name="semantic" value="1" {% if use_semantic %}checked{% endif %}
+                           class="rounded border-slate-700 bg-slate-900 text-indigo-500 focus:ring-indigo-500/30">
+                    <span>Enable AI Semantic Search (matches intent &amp; related tasks)</span>
+                </label>
+                {% if query %}
+                <span class="text-xs text-indigo-300">
+                    {{ total }} match{{ total|pluralize:"es" }} for "{{ query }}"
+                </span>
+                {% endif %}
+            </div>
+        </form>
+
+        <!-- Tasks List -->
+        <div id="task-container" class="space-y-3">
+            {% for task in tasks %}
+                {% include "tasks/partials/task_card.html" with task=task %}
+            {% empty %}
+            <div class="text-center py-14 px-6 rounded-2xl bg-slate-900/60 border border-dashed border-slate-800">
+                <div class="mx-auto h-12 w-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 text-xl mb-3">
+                    ✦
+                </div>
+                <h3 class="text-base font-semibold text-slate-200">No matching tasks found</h3>
+                <p class="text-sm text-slate-400 mt-1 max-w-sm mx-auto">
+                    Capture a task with AI above or clear your search and status filters.
+                </p>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+</div>
+{% endblock %}

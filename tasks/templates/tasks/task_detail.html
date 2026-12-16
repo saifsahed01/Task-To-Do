@@ -1,0 +1,300 @@
+{% extends "tasks/base.html" %}
+
+{% block title %}{{ task.title }} — AI To-Do List{% endblock %}
+
+{% block body %}
+<div class="max-w-3xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-6">
+
+    <!-- Top Navigation -->
+    <div class="flex items-center justify-between gap-4 pb-5 border-b border-slate-800/80">
+        <a href="{% url 'tasks:task-list' %}"
+           class="inline-flex items-center gap-2 text-sm font-medium text-slate-400 hover:text-indigo-300 transition-colors">
+            <span>←</span>
+            <span>Back to Workspace</span>
+        </a>
+
+        <div class="flex items-center gap-2">
+            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold uppercase tracking-wide border
+                {% if task.priority == 'urgent' %}
+                    bg-rose-500/15 border-rose-500/35 text-rose-300
+                {% elif task.priority == 'high' %}
+                    bg-orange-500/15 border-orange-500/30 text-orange-300
+                {% elif task.priority == 'medium' %}
+                    bg-indigo-500/15 border-indigo-500/30 text-indigo-300
+                {% else %}
+                    bg-slate-800 border-slate-700 text-slate-400
+                {% endif %}">
+                {{ task.get_priority_display }}
+            </span>
+
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border
+                {% if task.status == 'completed' %}
+                    bg-emerald-500/10 border-emerald-500/25 text-emerald-300
+                {% else %}
+                    bg-amber-500/10 border-amber-500/25 text-amber-300
+                {% endif %}">
+                <span class="h-1.5 w-1.5 rounded-full {% if task.status == 'completed' %}bg-emerald-400{% else %}bg-amber-400{% endif %}"></span>
+                {{ task.get_status_display }}
+            </span>
+        </div>
+    </div>
+
+    <!-- Flash Messages -->
+    {% if messages %}
+    <div class="space-y-2">
+        {% for message in messages %}
+        <div class="px-4 py-3 rounded-xl text-sm border backdrop-blur-sm
+            {% if message.tags == 'error' %}
+                bg-rose-500/10 border-rose-500/30 text-rose-300
+            {% elif message.tags == 'success' %}
+                bg-emerald-500/10 border-emerald-500/30 text-emerald-300
+            {% else %}
+                bg-indigo-500/10 border-indigo-500/30 text-indigo-300
+            {% endif %}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Read-Only Task Detail Card -->
+    <div class="p-6 sm:p-8 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-glow space-y-6">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-indigo-400 mb-2">Task Details (Read-Only)</p>
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight
+                {% if task.status == 'completed' %}line-through text-slate-400{% else %}text-white{% endif %}">
+                {{ task.title }}
+            </h1>
+        </div>
+
+        <!-- Core & AI Metadata Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="p-4 rounded-xl bg-slate-950/70 border border-slate-800/90">
+                <p class="text-[11px] uppercase tracking-wider text-slate-500">Status</p>
+                <p class="mt-1.5 text-sm font-semibold
+                    {% if task.status == 'completed' %}text-emerald-400{% else %}text-amber-300{% endif %}">
+                    {{ task.get_status_display }}
+                </p>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-950/70 border border-slate-800/90">
+                <p class="text-[11px] uppercase tracking-wider text-slate-500">Priority &amp; Scores</p>
+                <p class="mt-1.5 text-sm font-semibold text-indigo-300">
+                    {{ task.get_priority_display }}
+                    <span class="block text-xs font-normal text-slate-400 mt-0.5">
+                        Urgency {{ task.urgency_score }}/10 · Importance {{ task.importance_score }}/10
+                    </span>
+                </p>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-950/70 border border-slate-800/90">
+                <p class="text-[11px] uppercase tracking-wider text-slate-500">Due Date</p>
+                <p class="mt-1.5 text-sm font-semibold
+                    {% if task.is_overdue %}text-rose-300{% else %}text-slate-200{% endif %}">
+                    {% if task.due_date %}
+                        {{ task.due_date|date:"M j, Y" }}{% if task.is_overdue %} (Overdue){% endif %}
+                    {% else %}
+                        —
+                    {% endif %}
+                </p>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-950/70 border border-slate-800/90">
+                <p class="text-[11px] uppercase tracking-wider text-slate-500">Estimated Time</p>
+                <p class="mt-1.5 text-sm font-semibold text-slate-200">
+                    {% if task.estimated_minutes %}
+                        ~{{ task.estimated_minutes }} min
+                    {% else %}
+                        —
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+
+        <!-- Description -->
+        <div class="p-4 sm:p-5 rounded-xl bg-slate-950/60 border border-slate-800/80">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Description</p>
+            {% if task.description %}
+            <p class="text-sm leading-relaxed text-slate-200 whitespace-pre-line">{{ task.description }}</p>
+            {% else %}
+            <p class="text-sm italic text-slate-500">No description provided for this task.</p>
+            {% endif %}
+        </div>
+
+        <!-- Tags & Created Date -->
+        <div class="flex flex-wrap items-center justify-between gap-4 pt-1">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs uppercase tracking-wider text-slate-500 mr-1">Tags:</span>
+                {% if task.tag_list %}
+                    {% for tag in task.tag_list %}
+                    <span class="px-2.5 py-1 rounded-md text-xs font-medium bg-indigo-500/10 border border-indigo-500/25 text-indigo-300">
+                        #{{ tag }}
+                    </span>
+                    {% endfor %}
+                {% else %}
+                    <span class="text-xs italic text-slate-500">No tags</span>
+                {% endif %}
+            </div>
+
+            <span class="text-xs text-slate-500">
+                Created {% if task.created_at %}{{ task.created_at|date:"M j, Y · g:i A" }}{% else %}—{% endif %}
+            </span>
+        </div>
+
+        <!-- AI & Task Action Bar -->
+        <div class="pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+                <form method="post" action="{% url 'tasks:task-decompose' task.pk %}" class="inline">
+                    {% csrf_token %}
+                    <button type="submit"
+                            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-purple-600/20 hover:bg-purple-600/30 text-purple-200 border border-purple-500/35 transition-colors">
+                        ✦ Decompose with AI
+                    </button>
+                </form>
+
+                <form method="post" action="{% url 'tasks:task-score-priority' task.pk %}" class="inline">
+                    {% csrf_token %}
+                    <button type="submit"
+                            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-200 border border-indigo-500/35 transition-colors">
+                        ⚡ Score Priority
+                    </button>
+                </form>
+
+                <button type="button"
+                        onclick="document.getElementById('edit-task-panel').classList.toggle('hidden')"
+                        class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors">
+                    Edit Task
+                </button>
+            </div>
+
+            <form method="post" action="{% url 'tasks:task-delete' task.pk %}"
+                  onsubmit="return confirm('Delete &quot;{{ task.title|escapejs }}&quot;? This cannot be undone.');">
+                {% csrf_token %}
+                <button type="submit"
+                        class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 transition-colors">
+                    Delete
+                </button>
+            </form>
+        </div>
+
+        <!-- AI-Generated Subtasks Section -->
+        <div class="pt-6 border-t border-slate-800/80 space-y-3">
+            <div class="flex items-center justify-between">
+                <h2 class="text-sm font-semibold uppercase tracking-wider text-purple-300">
+                    Subtasks &amp; Next Steps ({{ subtasks|length }})
+                </h2>
+                <span class="text-xs text-slate-500">Click checkbox to toggle</span>
+            </div>
+
+            {% if subtasks %}
+            <div class="space-y-2">
+                {% for subtask in subtasks %}
+                <form method="post" action="{% url 'tasks:subtask-toggle' subtask.pk %}"
+                      class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-950/70 border border-slate-800/80">
+                    {% csrf_token %}
+                    <button type="submit" class="flex items-center gap-3 text-left flex-1 min-w-0">
+                        <span class="h-5 w-5 rounded-md flex items-center justify-center border text-xs shrink-0
+                            {% if subtask.is_completed %}
+                                bg-emerald-500/20 border-emerald-500/50 text-emerald-300
+                            {% else %}
+                                bg-slate-900 border-slate-700 text-transparent
+                            {% endif %}">
+                            ✓
+                        </span>
+                        <span class="text-sm
+                            {% if subtask.is_completed %}line-through text-slate-500{% else %}text-slate-200{% endif %}">
+                            {{ subtask.title }}
+                        </span>
+                    </button>
+                </form>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-xs text-slate-500 py-2">
+                No subtasks yet. Click <strong class="text-purple-300">Decompose with AI</strong> above to generate 3–5 concrete next steps.
+            </p>
+            {% endif %}
+        </div>
+
+        <!-- Edit Task Form Panel (Hidden until clicked) -->
+        <div id="edit-task-panel" class="hidden pt-6 border-t border-slate-800/80">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-indigo-300 mb-4">Edit Task</h2>
+            <form method="post" action="{% url 'tasks:task-edit' task.pk %}" class="space-y-4">
+                {% csrf_token %}
+
+                <div>
+                    <label for="id_title" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                        Title
+                    </label>
+                    <input id="id_title" type="text" name="title" value="{{ task.title }}" required
+                           class="w-full px-4 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-slate-100 text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label for="id_status" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                            Status
+                        </label>
+                        <select id="id_status" name="status"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-slate-100 text-sm focus:outline-none focus:border-indigo-500 transition-all">
+                            <option value="pending" {% if task.status == 'pending' %}selected{% endif %}>Pending</option>
+                            <option value="completed" {% if task.status == 'completed' %}selected{% endif %}>Completed</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="id_priority" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                            Priority
+                        </label>
+                        <select id="id_priority" name="priority"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-slate-100 text-sm focus:outline-none focus:border-indigo-500 transition-all">
+                            <option value="low" {% if task.priority == 'low' %}selected{% endif %}>Low</option>
+                            <option value="medium" {% if task.priority == 'medium' %}selected{% endif %}>Medium</option>
+                            <option value="high" {% if task.priority == 'high' %}selected{% endif %}>High</option>
+                            <option value="urgent" {% if task.priority == 'urgent' %}selected{% endif %}>Urgent</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="id_due_date" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                            Due Date
+                        </label>
+                        <input id="id_due_date" type="date" name="due_date"
+                               value="{% if task.due_date %}{{ task.due_date|date:'Y-m-d' }}{% endif %}"
+                               class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-slate-100 text-sm focus:outline-none focus:border-indigo-500 transition-all">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="id_tags" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                        Tags (comma-separated)
+                    </label>
+                    <input id="id_tags" type="text" name="tags" value="{{ task.tags }}"
+                           class="w-full px-4 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-slate-100 text-sm focus:outline-none focus:border-indigo-500 transition-all">
+                </div>
+
+                <div>
+                    <label for="id_description" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                        Description
+                    </label>
+                    <textarea id="id_description" name="description" rows="4"
+                              class="w-full px-4 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-slate-100 text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all">{{ task.description }}</textarea>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <button type="submit"
+                            class="px-5 py-2.5 rounded-xl text-sm font-medium bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/20 transition-all">
+                        Save Changes
+                    </button>
+                    <button type="button"
+                            onclick="document.getElementById('edit-task-panel').classList.add('hidden')"
+                            class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white bg-slate-950/60 border border-slate-800 transition-colors">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

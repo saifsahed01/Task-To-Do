@@ -1,0 +1,77 @@
+{% extends "tasks/base.html" %}
+
+{% block title %}Sign In — AI To-Do List{% endblock %}
+
+{% block body %}
+<div class="min-h-screen flex items-center justify-center px-4 py-12">
+    <div class="max-w-md w-full space-y-6">
+
+        <!-- Brand Header -->
+        <div class="text-center space-y-2">
+            <div class="mx-auto h-12 w-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-glow text-white font-bold text-xl">
+                ✓
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Welcome back</h1>
+            <p class="text-sm text-slate-400">Sign in to access your dark-mode task workspace</p>
+        </div>
+
+        <!-- Login Card -->
+        <div class="p-6 sm:p-8 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-glow space-y-6">
+
+            {% if messages %}
+            <div class="space-y-2">
+                {% for message in messages %}
+                <div class="px-4 py-3 rounded-xl text-sm border backdrop-blur-sm
+                    {% if message.tags == 'error' %}
+                        bg-rose-500/10 border-rose-500/30 text-rose-300
+                    {% elif message.tags == 'success' %}
+                        bg-emerald-500/10 border-emerald-500/30 text-emerald-300
+                    {% else %}
+                        bg-indigo-500/10 border-indigo-500/30 text-indigo-300
+                    {% endif %}">
+                    {{ message }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <form method="post" class="space-y-4">
+                {% csrf_token %}
+                {% if request.GET.next %}
+                <input type="hidden" name="next" value="{{ request.GET.next }}">
+                {% endif %}
+
+                <div>
+                    <label for="id_username" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                        Username
+                    </label>
+                    <input id="id_username" type="text" name="username" required autofocus
+                           placeholder="Enter your username"
+                           class="w-full px-4 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all">
+                </div>
+
+                <div>
+                    <label for="id_password" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                        Password
+                    </label>
+                    <input id="id_password" type="password" name="password" required
+                           placeholder="Enter your password"
+                           class="w-full px-4 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all">
+                </div>
+
+                <button type="submit"
+                        class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white text-sm font-semibold shadow-lg shadow-indigo-600/25 transition-all">
+                    Sign In
+                </button>
+            </form>
+
+            <div class="pt-5 border-t border-slate-800/80 text-center">
+                <p class="text-xs text-slate-500">
+                    Need an account? Ask your administrator to provision one for you.
+                </p>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

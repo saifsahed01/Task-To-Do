@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}AI To-Do List{% endblock %}</title>
+
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        obsidian: '#090d16',
+                        surface: '#111827',
+                        'surface-elevated': '#161f33',
+                        accent: '#6366f1',
+                        'accent-hover': '#4f46e5',
+                        mint: '#10b981',
+                    },
+                    boxShadow: {
+                        glow: '0 0 0 1px rgba(99, 102, 241, 0.25), 0 20px 50px -12px rgba(0, 0, 0, 0.75)',
+                        card: '0 10px 30px -10px rgba(0, 0, 0, 0.65)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- HTMX for interactivity -->
+    <script src="https://unpkg.com/htmx.org@1.9.5" defer></script>
+
+    <style>
+        body {
+            background-color: #090d16;
+            background-image:
+                radial-gradient(ellipse 80% 50% at 50% -10%, rgba(99, 102, 241, 0.16), transparent),
+                radial-gradient(ellipse 50% 40% at 85% 15%, rgba(16, 185, 129, 0.08), transparent);
+        }
+        .task-card {
+            transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+        }
+        .task-card:hover {
+            transform: translateY(-2px);
+        }
+    </style>
+
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="min-h-screen text-slate-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200"
+      hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+
+    <div class="relative min-h-screen flex flex-col">
+        {% block body %}
+        {% endblock %}
+    </div>
+
+</body>
+</html>

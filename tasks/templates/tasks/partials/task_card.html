@@ -1,0 +1,169 @@
+<div id="task-card-{{ task.pk }}"
+     class="task-card group p-4 sm:p-5 rounded-2xl border shadow-card
+     {% if task.status == 'completed' %}
+         bg-slate-900/45 border-slate-800/70
+     {% else %}
+         bg-slate-900/90 border-slate-800 hover:border-indigo-500/40
+     {% endif %}">
+    <div class="flex items-start justify-between gap-4">
+        <div class="flex items-start gap-3.5 min-w-0">
+            <!-- Instant HTMX Toggle Button -->
+            <button type="button"
+                    hx-post="{% url 'tasks:task-toggle' task.pk %}"
+                    hx-target="closest .task-card"
+                    hx-swap="outerHTML"
+                    title="{% if task.status == 'pending' %}Mark complete{% else %}Reopen task{% endif %}"
+                    class="mt-0.5 h-6 w-6 rounded-lg flex items-center justify-center border transition-all shrink-0
+                    {% if task.status == 'completed' %}
+                        bg-emerald-500/20 border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/30
+                    {% else %}
+                        bg-slate-950 border-slate-700 text-transparent hover:border-indigo-400 hover:text-indigo-300
+                    {% endif %}">
+                ✓
+            </button>
+
+            <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="{% url 'tasks:task-detail' task.pk %}"
+                       class="text-base font-semibold truncate transition-colors
+                       {% if task.status == 'completed' %}
+                           line-through text-slate-500 group-hover:text-slate-400
+                       {% else %}
+                           text-slate-100 group-hover:text-indigo-300
+                       {% endif %}">
+                        {{ task.title }}
+                    </a>
+
+                    <!-- AI Priority Badge -->
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold uppercase tracking-wide border
+                        {% if task.priority == 'urgent' %}
+                            bg-rose-500/15 border-rose-500/35 text-rose-300
+                        {% elif task.priority == 'high' %}
+                            bg-orange-500/15 border-orange-500/30 text-orange-300
+                        {% elif task.priority == 'medium' %}
+                            bg-indigo-500/15 border-indigo-500/30 text-indigo-300
+                        {% else %}
+                            bg-slate-800 border-slate-700 text-slate-400
+                        {% endif %}">
+                        {{ task.get_priority_display }}
+                    </span>
+
+                    <span class="text-[11px] text-slate-500">
+                        U:{{ task.urgency_score }}/10 · I:{{ task.importance_score }}/10
+                    </span>
+                </div>
+
+                {% if task.description %}
+                <p class="text-sm mt-1 line-clamp-2
+                   {% if task.status == 'completed' %}text-slate-600{% else %}text-slate-400{% endif %}">
+                    {{ task.description|truncatewords:24 }}
+                </p>
+                {% endif %}
+
+                <!-- Metadata Pills: Due Date, Estimate, Subtasks, Tags -->
+                <div class="mt-2.5 flex flex-wrap items-center gap-2 text-[11px]">
+                    {% if task.due_date %}
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border
+                        {% if task.is_overdue %}
+                            bg-rose-500/10 border-rose-500/30 text-rose-300
+                        {% else %}
+                            bg-slate-950/80 border-slate-800 text-slate-300
+                        {% endif %}">
+                        Due {{ task.due_date|date:"M j, Y" }}{% if task.is_overdue %} · Overdue{% endif %}
+                    </span>
+                    {% endif %}
+
+                    {% if task.estimated_minutes %}
+                    <span class="px-2 py-0.5 rounded-md bg-slate-950/80 border border-slate-800 text-slate-400">
+                        ~{{ task.estimated_minutes }}m
+                    </span>
+                    {% endif %}
+
+                    {% if task.subtasks.all %}
+                    <span class="px-2 py-0.5 rounded-md bg-purple-500/10 border border-purple-500/25 text-purple-300">
+                        {{ task.subtasks.count }} subtask{{ task.subtasks.count|pluralize }}
+                    </span>
+                    {% endif %}
+
+                    {% for tag in task.tag_list %}
+                    <span class="px-2 py-0.5 rounded-md bg-indigo-500/10 border border-indigo-500/20 text-indigo-300">
+                        #{{ tag }}
+                    </span>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border
+                {% if task.status == 'completed' %}
+                    bg-emerald-500/10 border-emerald-500/25 text-emerald-300
+                {% else %}
+                    bg-amber-500/10 border-emerald-500/25 text-amber-300
+                {% endif %}">
+                <span class="h-1.5 w-1.5 rounded-full {% if task.status == 'completed' %}bg-emerald-400{% else %}bg-amber-400{% endif %}"></span>
+                {{ task.get_status_display }}
+            </span>
+
+            <a href="{% url 'tasks:task-detail' task.pk %}"
+               class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-indigo-300 hover:bg-slate-800/80 border border-transparent hover:border-slate-700 transition-colors"
+               title="Inspect, score, or decompose task">
+                Open
+            </a>
+
+            <form method="post" action="{% url 'tasks:task-delete' task.pk %}"
+                  onsubmit="return confirm('Delete &quot;{{ task.title|escapejs }}&quot;?');"
+                  class="inline">
+                {% csrf_token %}
+                <button type="submit"
+                        class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-400/80 hover:text-rose-300 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/25 transition-colors"
+                        title="Delete task">
+                    Delete
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% if oob_stats %}
+<section id="stats-bar" hx-swap-oob="true" class="space-y-4">
+    <div class="grid grid-cols-3 gap-3 sm:gap-4">
+        <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800/90 shadow-card">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Total</span>
+                <span class="h-2 w-2 rounded-full bg-indigo-400"></span>
+            </div>
+            <div class="mt-2 text-2xl sm:text-3xl font-bold text-white">{{ total }}</div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800/90 shadow-card">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Completed</span>
+                <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+            </div>
+            <div class="mt-2 text-2xl sm:text-3xl font-bold text-emerald-400">{{ completed }}</div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800/90 shadow-card">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Pending</span>
+                <span class="h-2 w-2 rounded-full bg-amber-400"></span>
+            </div>
+            <div class="mt-2 text-2xl sm:text-3xl font-bold text-amber-300">{{ pending }}</div>
+        </div>
+    </div>
+
+    {% if total > 0 %}
+    <div class="p-4 rounded-2xl bg-slate-900/60 border border-slate-800/80">
+        <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+            <span>Completion Progress</span>
+            <span class="font-medium text-slate-200">{{ completed }} of {{ total }} done</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+            <div class="h-full rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-emerald-400 transition-all duration-500"
+                 style="width: {% widthratio completed total 100 %}%;"></div>
+        </div>
+    </div>
+    {% endif %}
+</section>
+{% endif %}
