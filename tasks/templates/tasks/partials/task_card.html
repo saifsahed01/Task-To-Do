@@ -99,7 +99,7 @@
                 {% if task.status == 'completed' %}
                     bg-emerald-500/10 border-emerald-500/25 text-emerald-300
                 {% else %}
-                    bg-amber-500/10 border-emerald-500/25 text-amber-300
+                    bg-amber-500/10 border-amber-500/25 text-amber-300
                 {% endif %}">
                 <span class="h-1.5 w-1.5 rounded-full {% if task.status == 'completed' %}bg-emerald-400{% else %}bg-amber-400{% endif %}"></span>
                 {{ task.get_status_display }}

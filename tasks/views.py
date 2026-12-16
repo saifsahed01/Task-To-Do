@@ -261,20 +261,31 @@ def delete_task(request, pk):
 @login_required
 @require_http_methods(["POST"])
 def task_toggle(request, pk):
-    """Toggle task completion status with instant HTMX fragment swap."""
+    """Toggle task completion status with instant HTMX card + OOB stats update."""
     task = get_object_or_404(Task, pk=pk, user=request.user)
     task.status = "completed" if task.status == "pending" else "pending"
     task.completed_at = timezone.now() if task.status == "completed" else None
     task.save(update_fields=["status", "completed_at", "updated_at"])
 
     if _is_htmx(request):
-        return render(request, "tasks/partials/task_card.html", {"task": task})
+        user_tasks = Task.objects.filter(user=request.user)
+        total, completed, pending = _compute_stats(user_tasks)
+        return render(
+            request,
+            "tasks/partials/task_card.html",
+            {
+                "task": task,
+                "total": total,
+                "completed": completed,
+                "pending": pending,
+                "oob_stats": True,
+            },
+        )
 
     return JsonResponse({
         "id": task.id,
         "status": task.status,
     })
-
 
 @login_required
 @transaction.atomic
